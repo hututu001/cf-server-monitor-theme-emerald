@@ -24,6 +24,12 @@ const useAppStore = defineStore('app', () => {
   const loading = ref<boolean>(true)
 
   // 使用 VueUse 的 useStorageAsync 实现自动持久化；null 表示用户未手动选择，回退到服务端默认主题模式
+  // Read before the hash so the same static build works in an iframe.
+  const params = new URLSearchParams(window.location.search)
+  const embed = params.get('embed') === '1'
+  const embedNode = embed ? params.get('node') : null
+  const embedGroup = embed ? params.get('group') : null
+  const embedTheme = embed ? params.get('theme') : null
   const storedThemeMode = useStorageAsync<ThemeMode | null>('themeMode', null, localStorage)
   const lang = ref<Lang>('zh-CN')
   const publicSettings = ref<PublicSettings>()
@@ -67,6 +73,8 @@ const useAppStore = defineStore('app', () => {
   // 当前实际使用的视图模式
   const nodeViewMode = computed<NodeViewMode>({
     get: () => {
+      if (embedNode)
+        return 'card'
       // 校验 storedViewMode 是否为合法值，非法值时使用默认值
       if (storedViewMode.value !== null && isValidViewMode(storedViewMode.value)) {
         return storedViewMode.value
@@ -203,6 +211,8 @@ const useAppStore = defineStore('app', () => {
   // 当前实际使用的主题模式：用户手动选择优先，未选择时使用服务端默认主题模式
   const themeMode = computed<ThemeMode>({
     get: () => {
+      if (embedTheme === 'light' || embedTheme === 'dark')
+        return embedTheme
       if (storedThemeMode.value !== null && isValidThemeMode(storedThemeMode.value)) {
         return storedThemeMode.value
       }
@@ -271,6 +281,9 @@ const useAppStore = defineStore('app', () => {
     lang,
     nodeSelectedGroup,
     nodeViewMode,
+    embed,
+    embedNode,
+    embedGroup,
     defaultViewMode,
     defaultThemeMode,
     byteDecimals,

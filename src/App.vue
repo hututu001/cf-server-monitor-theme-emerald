@@ -41,11 +41,11 @@ onUnmounted(() => {
 
 <template>
   <Provider>
-    <Background />
+    <Background v-if="!appStore.embed" />
     <LoadingCover v-if="appStore.loading" />
-    <Header />
+    <Header v-if="!appStore.embed" />
     <main v-if="!appStore.loading" class="flex-1">
-      <div class="max-w-[1280px] mx-auto">
+      <div :class="!appStore.embed && 'max-w-[1280px] mx-auto'">
         <RouterView v-slot="{ Component }">
           <KeepAlive :include="['HomeView']">
             <component :is="Component" />
@@ -53,7 +53,7 @@ onUnmounted(() => {
         </RouterView>
       </div>
     </main>
-    <Footer v-if="!appStore.loading" />
+    <Footer v-if="!appStore.embed && !appStore.loading" />
     <Toaster rich-colors close-button position="top-center" />
     <Dialog v-model:open="corsDialogOpen">
       <DialogContent class="max-w-xl">

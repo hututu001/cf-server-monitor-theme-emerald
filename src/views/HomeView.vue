@@ -64,6 +64,8 @@ const groups = computed(() => [
 watch(
   () => nodesStore.groups,
   (gs) => {
+    if (appStore.embed)
+      return
     const cur = appStore.nodeSelectedGroup
     if (cur !== 'all' && !gs.includes(cur)) {
       appStore.nodeSelectedGroup = 'all'
@@ -92,7 +94,10 @@ function isNodeMatchSearch(node: typeof nodesStore.nodes[number], search: string
 }
 
 const groupNodeList = computed(() => {
-  return nodesStore.nodes.filter(node => isNodeInGroup(node.group, appStore.nodeSelectedGroup))
+  if (appStore.embedNode)
+    return nodesStore.nodes.filter(node => String(node.source_id) === appStore.embedNode)
+  const group = appStore.embedGroup || appStore.nodeSelectedGroup
+  return nodesStore.nodes.filter(node => isNodeInGroup(node.group, group))
 })
 
 const sampledGroupNodeList = computed(() => {
@@ -125,11 +130,16 @@ const pingDialogOpen = computed({
 })
 
 function handleNodeClick(node: typeof nodesStore.nodes[number]) {
-  router.push({
+  const target = {
     name: 'instance-detail',
     params: { id: node.uuid },
     query: node.source_index === undefined ? undefined : { apiIndex: node.source_index },
-  })
+  }
+  if (appStore.embed) {
+    window.open(new URL(router.resolve(target).href, window.location.origin + window.location.pathname).href, '_blank', 'noopener,noreferrer')
+    return
+  }
+  router.push(target)
 }
 
 function handlePingClick(node: NodeData) {
@@ -159,7 +169,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
       </Alert>
     </div>
 
-    <div v-if="appStore.alertEnabled && appStore.alertContent" class="alert px-4">
+    <div v-if="!appStore.embed && appStore.alertEnabled && appStore.alertContent" class="alert px-4">
       <Alert :class="pickSurfaceClass('border-none bg-background rounded-md', 'border-none bg-background/60 backdrop-blur-xs rounded-md')">
         <AlertTitle v-if="appStore.alertTitle">
           {{ appStore.alertTitle }}
@@ -171,16 +181,16 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
     </div>
 
     <NodeGeneralCards
-      v-if="appStore.earthViewMode !== 'hide'"
+      v-if="!appStore.embed && appStore.earthViewMode !== 'hide'"
       :nodes="groupNodeList"
       :globe-nodes="sampledGroupNodeList"
       :transition-key="appStore.nodeSelectedGroup"
     />
 
-    <div class="node-info p-4 pt-0 flex flex-col gap-4 relative z-1 md:pointer-events-none" :class="appStore.earthViewMode === 'hide' && 'pt-4'">
+    <div class="node-info flex flex-col gap-4 relative z-1 md:pointer-events-none" :class="!appStore.embed && (appStore.earthViewMode === 'hide' ? 'p-4' : 'p-4 pt-0')">
       <div class="nodes">
         <Tabs v-model="appStore.nodeSelectedGroup" class="w-full flex-col gap-4">
-          <div class="flex gap-2 items-start flex-nowrap">
+          <div v-if="!appStore.embed" class="flex gap-2 items-start flex-nowrap">
             <div class="overflow-x-auto rounded-sm md:pointer-events-auto">
               <TabsList :class="pickSurfaceClass('w-max h-8 bg-background/60 rounded-md', 'w-max h-8 bg-background/50 backdrop-blur-xl rounded-md')">
                 <TabsTrigger
